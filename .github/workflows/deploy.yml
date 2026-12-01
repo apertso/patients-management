@@ -1,0 +1,51 @@
+name: CI and deploy to VPS
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [api, web]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - if: matrix.app == 'api'
+        run: npm run db:generate
+      - run: npm test
+        env:
+          CI: 'true'
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    concurrency: patients-management-production
+    steps:
+      - name: Deploy verified commit
+        env:
+          VPS_KEY: ${{ secrets.PATIENTS_VPS_DEPLOY_KEY }}
+          VPS_KNOWN_HOSTS: ${{ vars.PATIENTS_VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$VPS_KEY" > ~/.ssh/patients-deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i ~/.ssh/patients-deploy root@212.95.58.63 "$GITHUB_SHA"

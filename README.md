@@ -152,6 +152,21 @@ In a real production system, demo seed users would be replaced with a proper use
 
 Do not commit real secrets.
 
+### VPS Deployment
+
+GitHub Actions runs the API and web tests on pull requests and pushes to `main`.
+After the tests pass on `main`, the workflow uses a dedicated SSH key to invoke
+`deploy/deploy-vps.sh` on the VPS. The script deploys the current `main` commit
+and checks the API health endpoint and login page.
+
+The checkout is at `/root/projects/patients-management`. Keep `.env.production`
+there with restrictive permissions. The VPS Compose override connects Caddy to
+the existing `proxy-net` Docker network as `patients-management:80`. The VPS
+reverse proxy handles public HTTPS. The app uses the existing Supabase database.
+The host-specific proxy config is in `deploy/nginx.conf`. The VPS runs
+`deploy/renew-vps-cert.sh` daily to renew the HTTPS certificate after the
+hostname points to the VPS.
+
 ## API Contract
 
 ```txt

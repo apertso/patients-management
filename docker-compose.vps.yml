@@ -1,0 +1,21 @@
+name: patients-management-vps
+
+services:
+  caddy:
+    container_name: !reset null
+    ports: !reset []
+    volumes: !override
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      default:
+      proxy-net:
+        aliases:
+          - patients-management
+  api:
+    container_name: !reset null
+  web:
+    container_name: !reset null
+
+networks:
+  proxy-net:
+    external: true
