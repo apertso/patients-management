@@ -138,7 +138,7 @@ Required production variables:
 - `FRONTEND_URL`
 - `NEXT_PUBLIC_API_URL`
 
-The Caddy config mounted by `docker-compose.prod.yml` can be overridden with `CADDYFILE_PATH`, for example `CADDYFILE_PATH=./Caddyfile.prod`.
+The production containers are named `patients-management-api` and `patients-management-web` and publish no ports; a reverse proxy in front of them routes `/api/*` to the API (port 4000) and everything else to the web app (port 3000).
 
 For production-like deployments, run migrations and seed data explicitly:
 
@@ -160,9 +160,10 @@ After the tests pass on `main`, the workflow uses a dedicated SSH key to invoke
 and checks the API health endpoint and login page.
 
 The checkout is at `/root/projects/patients-management`. Keep `.env.production`
-there with restrictive permissions. The VPS Compose override connects Caddy to
-the existing `proxy-net` Docker network as `patients-management:80`. The VPS
-reverse proxy handles public HTTPS. The app uses the existing Supabase database.
+there with restrictive permissions. The VPS Compose override connects the API and web
+containers to the existing `proxy-net` Docker network. Nginx Proxy Manager handles
+public HTTPS and routes `/api/` to `patients-management-api:4000` and everything
+else to `patients-management-web:3000`. The app uses the existing Supabase database.
 The host-specific proxy config is in `deploy/nginx.conf`. The VPS runs
 `deploy/renew-vps-cert.sh` daily to renew the HTTPS certificate after the
 hostname points to the VPS.

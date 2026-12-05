@@ -1,19 +1,6 @@
-services:
-  caddy:
-    image: caddy:2.8
-    container_name: patients-management-caddy
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ${CADDYFILE_PATH:-./Caddyfile}:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - web
-      - api
+name: patients-management
 
+services:
   api:
     build:
       context: ./apps/api
@@ -42,7 +29,3 @@ services:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
     depends_on:
       - api
-
-volumes:
-  caddy_data:
-  caddy_config:

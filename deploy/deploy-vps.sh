@@ -22,13 +22,13 @@ deploy() {
 
   local -a compose=(docker compose --env-file .env.production -f docker-compose.prod.yml -f docker-compose.vps.yml)
   "${compose[@]}" --parallel 1 build
-  "${compose[@]}" up -d --no-build
+  # One-time cleanup of the previous project, which ran Caddy and auto-named containers.
+  docker compose -p patients-management-vps down --remove-orphans 2>/dev/null || true
+  "${compose[@]}" up -d --no-build --remove-orphans
 
   for attempt in {1..30}; do
-    if "${compose[@]}" exec -T caddy sh -ec '
-      wget -q -O /dev/null http://127.0.0.1/api/health
-      wget -q -O /dev/null http://127.0.0.1/login
-    '; then
+    if "${compose[@]}" exec -T api wget -q -O /dev/null http://127.0.0.1:4000/api/health &&
+      "${compose[@]}" exec -T web wget -q -O /dev/null http://127.0.0.1:3000/login; then
       echo "Deployed $revision"
       return
     fi
