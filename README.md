@@ -164,7 +164,18 @@ there with restrictive permissions. The VPS Compose override connects the API an
 containers to the existing `proxy-net` Docker network. Nginx Proxy Manager handles
 public HTTPS and routes `/api/` to `patients-management-api:4000` and everything
 else to `patients-management-web:3000`. The app uses the existing Supabase database.
-The host-specific proxy config is in `deploy/nginx.conf`. The VPS runs
+Both containers belong to the `patients-management` Sablier group. Nginx waits
+for both health checks before forwarding the first request. Each request renews
+the two-minute idle timer, after which Sablier stops both containers.
+
+On the VPS, Nginx Proxy Manager also joins the external `sablier-wake` network.
+The Docker API proxy allowlist in `/root/projects/sablier/docker-api.cfg` permits
+`start`, `stop`, and `wait` for `patients-management-api` and
+`patients-management-web`. Install `deploy/nginx.conf` as
+`/data/nginx/custom/patients-management/site.conf` inside Nginx Proxy Manager,
+then run `nginx -t` and reload Nginx.
+
+The VPS runs
 `deploy/renew-vps-cert.sh` daily to renew the HTTPS certificate after the
 hostname points to the VPS.
 

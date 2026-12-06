@@ -2,10 +2,30 @@
 # reachable as patients-management-api:4000 and patients-management-web:3000.
 services:
   api:
+    restart: "no"
+    labels:
+      sablier.enable: "true"
+      sablier.group: patients-management
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/api/health"]
+      interval: 30s
+      timeout: 2s
+      start_period: 10s
+      start_interval: 1s
     networks:
       - default
       - proxy-net
   web:
+    restart: "no"
+    labels:
+      sablier.enable: "true"
+      sablier.group: patients-management
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/login"]
+      interval: 30s
+      timeout: 2s
+      start_period: 10s
+      start_interval: 1s
     networks:
       - default
       - proxy-net
